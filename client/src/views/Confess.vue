@@ -25,6 +25,19 @@
         </div>
       </div>
 
+      <div class="privacy-toggle">
+        <label class="toggle-label">
+          <span class="toggle-text">
+            <span class="toggle-icon">🔒</span>
+            仅自己留存
+          </span>
+          <div class="toggle-switch" :class="{ active: isPrivate }" @click="isPrivate = !isPrivate">
+            <div class="toggle-thumb"></div>
+          </div>
+        </label>
+        <p class="toggle-hint">{{ isPrivate ? '私密秘密仅你可见，不会在首页展示' : '公开的秘密可能在首页被随机展示' }}</p>
+      </div>
+
       <div v-if="error" class="error-message">
         {{ error }}
       </div>
@@ -48,6 +61,7 @@
       <div class="tips">
         <p>💡 提示：你的秘密会被匿名保存，没有人会知道是谁分享的</p>
         <p>🌈 提交后，它将被自动标记为「已宽恕」</p>
+        <p>🔒 选择「仅自己留存」的秘密不会出现在首页</p>
       </div>
     </div>
 
@@ -55,7 +69,8 @@
       <div class="complete-content">
         <span class="complete-icon">💜</span>
         <h2>宽恕已完成</h2>
-        <p>你的秘密已经被温柔地保存</p>
+        <p v-if="!lastSubmittedPrivate">你的秘密已经被温柔地保存</p>
+        <p v-else>你的秘密已经被私密保存</p>
         <p>愿你获得内心的平静</p>
         <div class="complete-actions">
           <button class="btn btn-secondary" @click="resetForm">
@@ -77,10 +92,12 @@ import ForgivenessAnimation from '../components/ForgivenessAnimation.vue'
 
 const router = useRouter()
 const secretContent = ref('')
+const isPrivate = ref(false)
 const submitting = ref(false)
 const error = ref('')
 const showAnimation = ref(false)
 const showComplete = ref(false)
+const lastSubmittedPrivate = ref(false)
 
 async function submitSecret() {
   if (!secretContent.value.trim()) {
@@ -103,13 +120,15 @@ async function submitSecret() {
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        content: secretContent.value
+        content: secretContent.value,
+        isPrivate: isPrivate.value
       })
     })
 
     const data = await response.json()
 
     if (response.ok) {
+      lastSubmittedPrivate.value = isPrivate.value
       showAnimation.value = true
     } else {
       error.value = data.error || '提交失败，请稍后重试'
@@ -129,9 +148,11 @@ function handleAnimationComplete() {
 
 function resetForm() {
   secretContent.value = ''
+  isPrivate.value = false
   showComplete.value = false
   error.value = ''
   submitting.value = false
+  lastSubmittedPrivate.value = false
 }
 
 function goHome() {
@@ -235,6 +256,71 @@ function goHome() {
   margin-bottom: 20px;
   font-size: 14px;
   border-left: 4px solid #dc2626;
+}
+
+.privacy-toggle {
+  margin-bottom: 25px;
+  padding: 16px 20px;
+  background: #f8f9ff;
+  border-radius: 12px;
+  border: 1px solid #e8ecf4;
+}
+
+.toggle-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+
+.toggle-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #333;
+}
+
+.toggle-icon {
+  font-size: 18px;
+}
+
+.toggle-switch {
+  width: 48px;
+  height: 26px;
+  background: #d1d5db;
+  border-radius: 13px;
+  position: relative;
+  transition: background 0.3s ease;
+  flex-shrink: 0;
+}
+
+.toggle-switch.active {
+  background: #667eea;
+}
+
+.toggle-thumb {
+  width: 22px;
+  height: 22px;
+  background: white;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  transition: transform 0.3s ease;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.toggle-switch.active .toggle-thumb {
+  transform: translateX(22px);
+}
+
+.toggle-hint {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #888;
+  line-height: 1.5;
 }
 
 .form-actions {

@@ -1,4 +1,4 @@
-﻿const express = require('express');
+const express = require('express');
 const cors = require('cors');
 const fs = require('fs');
 const path = require('path');
@@ -32,17 +32,18 @@ function writeSecrets(secrets) {
 
 app.post('/api/secrets', (req, res) => {
   try {
-    const { content } = req.body;
+    const { content, isPrivate } = req.body;
 
     if (!content || !content.trim()) {
-      return res.status(400).json({ error: '绉樺瘑鍐呭涓嶈兘涓虹┖' });
+      return res.status(400).json({ error: '秘密内容不能为空' });
     }
 
     const secrets = readSecrets();
     const newSecret = {
       id: uuidv4(),
       content: content.trim(),
-      status: '宸插鎭?,
+      status: '已宽恕',
+      isPrivate: !!isPrivate,
       createdAt: new Date().toISOString()
     };
 
@@ -63,7 +64,7 @@ app.post('/api/secrets', (req, res) => {
 app.get('/api/secrets/random', (req, res) => {
   try {
     const secrets = readSecrets();
-    const forgivenSecrets = secrets.filter(s => s.status === '宸插鎭?);
+    const forgivenSecrets = secrets.filter(s => s.status === '已宽恕' && !s.isPrivate);
 
     if (forgivenSecrets.length === 0) {
       return res.json({
